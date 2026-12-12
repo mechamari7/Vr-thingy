@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>VR Hacker Rain & Discord</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; background-color: #000; }
+    #rainCanvas { display: none; }
+    #enter-vr-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      background-color: #002200;
+      color: #00ff41;
+      border: 2px solid #00ff41;
+      padding: 12px 20px;
+      font-family: monospace;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(0, 255, 65, 0.5);
+    }
+    #enter-vr-btn:hover {
+      background-color: #004400;
+    }
+  </style>
+</head>
+<body>
+
+  <button id="enter-vr-btn">ENTER VR</button>
+  <canvas id="rainCanvas" width="2048" height="1024"></canvas>
+
+  <a-scene background="color: #000500"
+           renderer="antialias: true; highRefreshRate: true; foveationLevel: 0"
+           xr-mode-ui="enabled: true">
+
+    <!-- Player Rig & Quest Laser Controllers -->
+    <a-entity id="rig" position="0 0 0">
+      <a-camera position="0 1.4 0" look-controls="pointerLockEnabled: false">
+        <a-cursor color="#00ff41" fuse="false" raycaster="objects: .clickable"></a-cursor>
+      </a-camera>
+      <a-entity id="left-hand" laser-controls="hand: left" raycaster="objects: .clickable; far: 10" line="color: #00ff41"></a-entity>
+      <a-entity id="right-hand" laser-controls="hand: right" raycaster="objects: .clickable; far: 10" line="color: #00ff41"></a-entity>
+    </a-entity>
+
+    <!-- 360-Degree High-Resolution Falling Hacker Rain Cylinder -->
+    <a-cylinder id="rain-cylinder" radius="12" height="16" open-ended="true" side="back"
+                segments-radial="96"
+                material="shader: flat; src: #rainCanvas; transparent: true; opacity: 0.9">
+    </a-cylinder>
+
+    <!-- Glowing Grid Floor -->
+    <a-plane rotation="-90 0 0" width="24" height="24" segments-width="32" segments-height="32"
+             material="wireframe: true; color: #00ff41; opacity: 0.3">
+    </a-plane>
+
+    <!-- Curved Main Terminal Frame -->
+    <a-curvedimage id="discord-frame" position="0 1.4 0" height="1.8" radius="2.4"
+                   theta-length="70" theta-start="145" segments-radial="64" color="#051405"
+                   material="opacity: 0.92; side: double">
+    </a-curvedimage>
+
+    <!-- Terminal Header Text -->
+    <a-text value="[ SECURE TERMINAL // DISCORD RELAY ]" position="0 2.45 -2.2"
+            align="center" color="#00ff41" width="3.5" font="monoid">
+    </a-text>
+
+    <!-- Interactive Info Panel inside the Curved Screen -->
+    <a-entity position="0 1.4 -2.25">
+      <a-plane width="2.2" height="1.3" color="#000a00" material="shader: flat; side: double">
+        <a-text id="status-text"
+                value="CONNECTION READY.\n\n1. Open Discord Server Settings -> Widget.\n2. Copy your Server ID.\n3. Paste it into DISCORD_SERVER_ID in the HTML.\n4. Point your Quest laser and pull trigger on 'OPEN DISCORD'."
+                position="-1.0 0.25 0.02" width="2.0" color="#00ff41" font="monoid" wrap-count="42">
+        </a-text>
+      </a-plane>
+
+      <!-- Interactive VR Button to Open Discord Web / Widget -->
+      <a-box id="launch-btn" class="clickable" position="0 -0.45 0.05" width="1.15" height="0.22" depth="0.05" color="#003b00">
+        <a-text value="OPEN DISCORD IN BROWSER" align="center" position="0 0 0.03" color="#00ff41" width="2.2"></a-text>
+      </a-box>
+    </a-entity>
+
+  </a-scene>
+
+  <script>
+    const DISCORD_SERVER_ID = "YOUR_SERVER_ID_HERE";
+    const DISCORD_INVITE_URL = "https://discord.com/app";
+
+    // High-Res Matrix Hacker Rain Generator
+    const canvas = document.getElementById("rainCanvas");
+    const ctx = canvas.getContext("2d");
+    const rainCylinder = document.getElementById("rain-cylinder");
+    const sceneEl = document.querySelector("a-scene");
+    const vrBtn = document.getElementById("enter-vr-btn");
+
+    const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$+-*/=%\"'#&_(),.;:?!\\|{}<>[]^~";
+    const fontSize = 24;
+    const columns = Math.floor(canvas.width / fontSize);
+    const drops = Array(columns).fill(1);
+
+    function drawHackerRain() {
+      ctx.fillStyle = "rgba(0, 5, 0, 0.08)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#00ff41";
+      ctx.font = "bold " + fontSize + "px monospace";
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars.charAt(Math.floor(Math.random() * chars.length));
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+
+      const mesh = rainCylinder.getObject3D("mesh");
+      if (mesh && mesh.material && mesh.material.map) {
+        mesh.material.map.anisotropy = 16;
+        mesh.material.map.needsUpdate = true;
+      }
+    }
+
+    setInterval(drawHackerRain, 40);
+
+    // Custom Enter VR Button + HTTPS Check
+    vrBtn.addEventListener("click", () => {
+      if (sceneEl) {
+        sceneEl.enterVR();
+      }
+    });
+
+    sceneEl.addEventListener("enter-vr", () => {
+      vrBtn.style.display = "none";
+    });
+
+    sceneEl.addEventListener("exit-vr", () => {
+      vrBtn.style.display = "block";
+    });
+
+    // VR Laser & Gaze Button Interaction
+    const launchBtn = document.getElementById("launch-btn");
+    const statusText = document.getElementById("status-text");
+
+    launchBtn.addEventListener("mouseenter", () => {
+      launchBtn.setAttribute("color", "#006600");
+    });
+
+    launchBtn.addEventListener("mouseleave", () => {
+      launchBtn.setAttribute("color", "#003b00");
+    });
+
+    launchBtn.addEventListener("click", () => {
+      statusText.setAttribute("value", "OPENING DISCORD INTERFACE...");
+      window.open(DISCORD_INVITE_URL, "_blank");
+    });
+  </script>
+</body>
+</html>
